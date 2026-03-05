@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SVG Clock</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+    }
+
+    h1 {
+      margin-bottom: 32px;
+      font-size: 1.6rem;
+      font-weight: 300;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    .clock-container {
+      position: relative;
+      filter: drop-shadow(0 0 40px rgba(120, 100, 255, 0.5));
+    }
+
+    #clock {
+      width: 320px;
+      height: 320px;
+    }
+
+    /* Clock face */
+    .face-outer {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 2;
+    }
+
+    .face-bg {
+      fill: rgba(20, 15, 50, 0.85);
+    }
+
+    .face-rim {
+      fill: none;
+      stroke: url(#rimGradient);
+      stroke-width: 4;
+    }
+
+    /* Hour markers */
+    .hour-marker {
+      stroke: rgba(255, 255, 255, 0.9);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    .minute-marker {
+      stroke: rgba(255, 255, 255, 0.3);
+      stroke-width: 1;
+      stroke-linecap: round;
+    }
+
+    /* Hands */
+    .hand-hour {
+      stroke: #e0d8ff;
+      stroke-width: 6;
+      stroke-linecap: round;
+    }
+
+    .hand-minute {
+      stroke: #c0b8ff;
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+
+    .hand-second {
+      stroke: #ff6b6b;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .hand-second-tail {
+      stroke: #ff6b6b;
+      stroke-width: 2;
+      stroke-linecap: round;
+      opacity: 0.5;
+    }
+
+    /* Center cap */
+    .center-cap-outer {
+      fill: #ff6b6b;
+    }
+
+    .center-cap-inner {
+      fill: #fff;
+    }
+
+    /* Digital time */
+    .digital-time {
+      margin-top: 28px;
+      font-size: 2.4rem;
+      font-weight: 200;
+      letter-spacing: 0.15em;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.9;
+    }
+
+    .digital-date {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      font-weight: 300;
+      letter-spacing: 0.2em;
+      opacity: 0.5;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>SVG Clock</h1>
+
+  <div class="clock-container">
+    <svg id="clock" viewBox="-160 -160 320 320" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="faceGradient" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#2a2060" />
+          <stop offset="100%" stop-color="#0d0a1e" />
+        </radialGradient>
+        <linearGradient id="rimGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%"   stop-color="#9b8fff" />
+          <stop offset="50%"  stop-color="#6c5ce7" />
+          <stop offset="100%" stop-color="#a29bfe" />
+        </linearGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+          <feMerge>
+            <feMergeNode in="coloredBlur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      <!-- Face background -->
+      <circle r="148" fill="url(#faceGradient)" class="face-bg" />
+
+      <!-- Rim -->
+      <circle r="146" class="face-rim" />
+
+      <!-- Minute markers -->
+      <g id="minute-markers"></g>
+
+      <!-- Hour markers -->
+      <g id="hour-markers"></g>
+
+      <!-- Hour numbers -->
+      <g id="hour-numbers" font-size="14" font-family="Segoe UI, sans-serif"
+         font-weight="300" fill="rgba(255,255,255,0.75)" text-anchor="middle" dominant-baseline="central">
+      </g>
+
+      <!-- Hands -->
+      <line id="hand-hour"   class="hand-hour"   x1="0" y1="0" x2="0" y2="-80" filter="url(#glow)" />
+      <line id="hand-minute" class="hand-minute" x1="0" y1="0" x2="0" y2="-108" filter="url(#glow)" />
+      <!-- Second hand: tail goes in opposite direction -->
+      <line id="hand-second-tail" class="hand-second-tail" x1="0" y1="0" x2="0" y2="28" />
+      <line id="hand-second"      class="hand-second"      x1="0" y1="0" x2="0" y2="-118" filter="url(#glow)" />
+
+      <!-- Center cap -->
+      <circle r="8"  class="center-cap-outer" filter="url(#glow)" />
+      <circle r="3.5" class="center-cap-inner" />
+    </svg>
+  </div>
+
+  <div class="digital-time" id="digital-time">00:00:00</div>
+  <div class="digital-date" id="digital-date">---</div>
+
+  <script>
+    // --- Build static markers & numbers ---
+    const minuteGroup = document.getElementById('minute-markers');
+    const hourGroup   = document.getElementById('hour-markers');
+    const numberGroup = document.getElementById('hour-numbers');
+
+    for (let i = 0; i < 60; i++) {
+      const angle = (i / 60) * 360;
+      const isHour = i % 5 === 0;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      const inner = isHour ? 118 : 130;
+      const outer = 140;
+
+      const rad = (angle - 90) * Math.PI / 180;
+      line.setAttribute('x1', (inner * Math.cos(rad)).toFixed(3));
+      line.setAttribute('y1', (inner * Math.sin(rad)).toFixed(3));
+      line.setAttribute('x2', (outer * Math.cos(rad)).toFixed(3));
+      line.setAttribute('y2', (outer * Math.sin(rad)).toFixed(3));
+
+      if (isHour) {
+        line.setAttribute('class', 'hour-marker');
+        hourGroup.appendChild(line);
+
+        // Number label
+        const hour = i / 5 || 12;
+        const labelR = 100;
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', (labelR * Math.cos(rad)).toFixed(3));
+        text.setAttribute('y', (labelR * Math.sin(rad)).toFixed(3));
+        text.textContent = hour;
+        numberGroup.appendChild(text);
+      } else {
+        line.setAttribute('class', 'minute-marker');
+        minuteGroup.appendChild(line);
+      }
+    }
+
+    // --- Animate clock ---
+    const handHour        = document.getElementById('hand-hour');
+    const handMinute      = document.getElementById('hand-minute');
+    const handSecond      = document.getElementById('hand-second');
+    const handSecondTail  = document.getElementById('hand-second-tail');
+    const digitalTime     = document.getElementById('digital-time');
+    const digitalDate     = document.getElementById('digital-date');
+
+    const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function setRotation(el, deg) {
+      el.setAttribute('transform', `rotate(${deg})`);
+    }
+
+    function tick() {
+      const now = new Date();
+      const ms  = now.getMilliseconds();
+      const s   = now.getSeconds()   + ms / 1000;
+      const m   = now.getMinutes()   + s  / 60;
+      const h   = (now.getHours() % 12) + m / 60;
+
+      setRotation(handSecond,     s  * 6);
+      setRotation(handSecondTail, s  * 6);
+      setRotation(handMinute,     m  * 6);
+      setRotation(handHour,       h  * 30);
+
+      // Digital display
+      digitalTime.textContent =
+        pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+
+      digitalDate.textContent =
+        DAYS[now.getDay()] + ', ' +
+        MONTHS[now.getMonth()] + ' ' +
+        now.getDate() + ', ' +
+        now.getFullYear();
+
+      requestAnimationFrame(tick);
+    }
+
+    tick();
+  </script>
+</body>
+</html>
